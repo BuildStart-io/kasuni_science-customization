@@ -165,35 +165,6 @@ serve(async (req) => {
       );
       pollKey = rawPollId.includes("_") ? (rawPollId.split("_").pop() || rawPollId) : rawPollId;
       console.log(`[${correlationId}] Poll vote received from ${phoneNumber}: "${messageText}" (pollKey: ${pollKey})`);
-
-      if (pollKey && userId) {
-        // Check if an answer for this poll message already exists in conversations
-        const { data: existingVote } = await supabase
-          .from("conversations")
-          .select("id")
-          .eq("user_id", userId)
-          .eq("phone_number", phoneNumber)
-          .eq("metadata->>poll_key", pollKey)
-          .limit(1);
-
-        if (existingVote && existingVote.length > 0) {
-          console.log(`[${correlationId}] Poll ${pollKey} has already been answered by ${phoneNumber}. Ignoring subsequent vote change to "${messageText}".`);
-          return new Response(JSON.stringify({ ok: true, skipped: "already_voted_poll" }), { headers: jsonHeaders });
-        }
-
-        // Also check if there's already an active or processed vote message in message_queue with this poll key
-        const pollQueueId = `poll_vote_${phoneNumber}_${pollKey}`;
-        const { data: existingQueue } = await supabase
-          .from("message_queue")
-          .select("id")
-          .eq("wsender_message_id", pollQueueId)
-          .limit(1);
-
-        if (existingQueue && existingQueue.length > 0) {
-          console.log(`[${correlationId}] Poll vote ${pollKey} is already queued/processed for ${phoneNumber}. Skipping duplicate.`);
-          return new Response(JSON.stringify({ ok: true, skipped: "already_queued_poll" }), { headers: jsonHeaders });
-        }
-      }
     } else {
       // Derive from WAHA `type`, `media.mimetype`, `_data.mimetype`, or `_data.message.*` keys
       messageType = wp.type || wp._data?.type || "text";
@@ -239,7 +210,7 @@ serve(async (req) => {
       || wp.notifyName
       || "Unknown";
     const wahaMessageId = (isPollVote && pollKey)
-      ? `poll_vote_${phoneNumber}_${pollKey}`
+      ? `poll_vote_${phoneNumber}_${pollKey}_${Date.now()}`
       : (isPollVote ? (body?.id || `${phoneNumber}-${Date.now()}`) : (wp.id || wp._data?.key?.id || `${phoneNumber}-${Date.now()}`));
 
     if (!userId) {

@@ -38,14 +38,12 @@ Select your grade below to join the Online Science Classes conducted by Mrs. Kas
  
 👇 පහත Poll එකෙන් ඔබට අදාළ ශ්‍රේණිය තෝරන්න (Select your grade from the poll below):
 
-* 5 න් 6 ට
 * 6 ශ්‍රේණිය
 * 7 ශ්‍රේණිය
 * 8 ශ්‍රේණිය
 * 9 ශ්‍රේණිය
 * 10 ශ්‍රේණිය
-* 11 ශ්‍රේණිය
-* Grade 11 - විද්‍යාවට A එකක්`;
+* 11 ශ්‍රේණිය`;
 
 interface SettingsData {
   welcome_message: { text: string; media_url?: string; bypass_triggers?: string[] };

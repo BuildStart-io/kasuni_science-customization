@@ -130,14 +130,12 @@ Select your grade below to join the Online Science Classes conducted by Mrs. Kas
  
 👇 පහත Poll එකෙන් ඔබට අදාළ ශ්‍රේණිය තෝරන්න (Select your grade from the poll below):
 
-* 5 න් 6 ට
 * 6 ශ්‍රේණිය
 * 7 ශ්‍රේණිය
 * 8 ශ්‍රේණිය
 * 9 ශ්‍රේණිය
 * 10 ශ්‍රේණිය
-* 11 ශ්‍රේණිය
-* Grade 11 - විද්‍යාවට A එකක්`;
+* 11 ශ්‍රේණිය`;
 
     let welcomeMessage = settings.find(s => s.key === "welcome_message")?.value?.text || "";
     const isGenericWelcome = !welcomeMessage.trim() ||
@@ -239,6 +237,11 @@ Select your grade below to join the Online Science Classes conducted by Mrs. Kas
 2. Answering FAQs
 3. Taking class admissions & enrollment requests
 4. Providing fee payment account details and recording links
+
+CRITICAL TONE & LANGUAGE RULE (STRICT):
+- Use formal and generous language only.
+- ALWAYS maintain a polite, respectful, professional, and gracious tone suitable for a teacher and educational institute interacting with students and parents.
+- NEVER use slang, street language, or overly casual expressions (e.g., NEVER say "එළම!", "එල", "මචං", "bro", or similar informal words).
 
 LANGUAGE & SCRIPT RULES (STRICT & CRITICAL):
 - SCRIPT REQUIREMENT (NO TANGLISH / NO SINGLISH REPLIES):
@@ -756,14 +759,12 @@ ${paymentSlipPhone
     const GRADE_POLL = {
       name: "ඔබට අදාළ ශ්‍රේණිය තෝරන්න (Select your grade):",
       options: [
-        "5 න් 6 ට",
         "6 ශ්‍රේණිය",
         "7 ශ්‍රේණිය",
         "8 ශ්‍රේණිය",
         "9 ශ්‍රේණිය",
         "10 ශ්‍රේණිය",
         "11 ශ්‍රේණිය",
-        "Grade 11 - විද්‍යාවට A එකක්",
       ],
       multipleAnswers: false,
     };
@@ -887,35 +888,7 @@ ${paymentSlipPhone
     const detectedGradeInMsg = parseGrade(userMsgTrim);
     const detectedMediumInMsg = parseMedium(userMsgTrim);
 
-    // Isolate by current session: only check details sent AFTER the most recent greeting or grade poll
-    let lastGreetingIdx = -1;
-    (conversationHistory || []).forEach((m: any, idx: number) => {
-      const msg = m.message || "";
-      if (
-        m.direction === "outbound" &&
-        (msg.includes("Welcome to Kasuni Rupasinghe's Science Class") || msg.includes("ඔබට අදාළ ශ්‍රේණිය තෝරන්න"))
-      ) {
-        lastGreetingIdx = idx;
-      }
-    });
-
-    const recentSessionOutbounds = lastGreetingIdx >= 0
-      ? (conversationHistory || []).slice(lastGreetingIdx).filter((m: any) => m.direction === "outbound").map((m: any) => m.message || "")
-      : outbounds.slice(-3);
-
-    const hasAlreadyProvidedDetails = recentSessionOutbounds.some((o: string) => o.includes("Science Class විස්තර මෙන්න"));
     const wasAskedMedium = lastOutbound.includes("ඔබේ මාධ්‍යය තෝරන්න") || lastOutbound.includes("Select your medium");
-
-    // Poll selection guard: if class details have ALREADY been provided in this current session,
-    // do NOT re-trigger details if another option is accidentally clicked later.
-    if (hasAlreadyProvidedDetails && (detectedGradeInMsg || detectedMediumInMsg)) {
-      console.log(`[AdmissionFlow] Details were already provided in this session. Ignoring accidental re-selection: "${userMsgTrim}".`);
-      return new Response(JSON.stringify({
-        response: "ඔබ තෝරාගත් පන්තියේ විස්තර ඉහත දක්වා ඇත. Class එකට join වෙන්න කැමති නම් 'ඔව්' (Yes) ලෙස එවන්න. (Class details have already been sent above. Reply 'Yes' to register.)",
-      }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
 
     const MEDIUM_QUESTION = `*ඔබේ මාධ්‍යය තෝරන්න*
 *(Select your medium)*
@@ -924,12 +897,6 @@ ${paymentSlipPhone
 
     // Case 1: Grade selected without Medium in this message -> ALWAYS ask for Medium with Poll
     if (detectedGradeInMsg && !detectedMediumInMsg) {
-      if (wasAskedMedium) {
-        console.log(`[AdmissionFlow] Medium selection already requested. Ignoring accidental re-selection of grade: ${detectedGradeInMsg.gradeLabel}`);
-        return new Response(JSON.stringify({ response: MEDIUM_QUESTION, poll: MEDIUM_POLL }), {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
       console.log(`[AdmissionFlow] Grade identified (${detectedGradeInMsg.gradeLabel}) without medium. Sending Medium Question & Poll.`);
       return new Response(JSON.stringify({ response: MEDIUM_QUESTION, poll: MEDIUM_POLL }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
