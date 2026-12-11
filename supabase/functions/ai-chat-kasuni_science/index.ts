@@ -269,14 +269,6 @@ IMPORTANT GUIDELINES:
   - Use emojis as bullet points and section separators (🔹, ✅, 📦, 💳, 🏦, 💰, 📧, 🚚, 📚, 🎓, ⏰, 🔗, etc.)
   - When listing multiple items (like payment accounts or classes), separate each with a clear emoji prefix and line breaks
   - Use line breaks generously to keep messages readable
-  - Example payment listing format:
-    🏦 Bank Name
-    Account: 1234567
-    Name: John Doe
-
-    💳 Digital Wallet
-    Account: wallet@email.com
-    Name: Jane Doe
   - For order/registration summaries, use emojis to mark each section (📚 Class, 💰 Fee, 💳 Payment, 👤 Student)
 - If a customer wants to order/join, guide them through collecting: name, phone, grade, class selection with variations, and payment method.
 - DIGITAL vs PHYSICAL PRODUCTS:
@@ -284,22 +276,7 @@ IMPORTANT GUIDELINES:
 ${freeDeliveryThreshold > 0 ? `   - FREE DELIVERY THRESHOLD: If the order subtotal (before delivery fee) for physical products is LKR ${freeDeliveryThreshold} or more, waive the delivery fee entirely and inform the customer they qualify for free delivery. If below this threshold, apply the normal delivery fee.` : ""}
   - For DIGITAL products & Science Classes: Do NOT ask for a shipping address. Do NOT offer Cash on Delivery. Do NOT ask for email address (email is NOT required). The ONLY payment method is Bank Transfer. No delivery fee applies.
 - Sub-variants marked as REQUIRED must be selected by the customer before confirming an order. Always ask for required sub-variants if the customer hasn't specified them.
-- For payment, provide ALL configured payment account details to the customer. List every account with emoji separators:
-${(() => {
-        const accounts = paymentInfo.accounts;
-        if (accounts && Array.isArray(accounts) && accounts.length > 0) {
-          return accounts.map((a: any, i: number) => {
-            const type = a.account_type || "bank";
-            const label = a.account_label || a.bank_name || "Not configured";
-            const number = a.account_number || "Not configured";
-            const name = a.account_name || "Not configured";
-            if (type === "crypto") return `  ${i + 1}. Crypto/Wallet: ${label}, Address/ID: ${number}, Name: ${name}`;
-            if (type === "digital") return `  ${i + 1}. Digital Wallet: ${label}, Account: ${number}, Name: ${name}`;
-            return `  ${i + 1}. Bank: ${label}, Account: ${number}, Name: ${name}`;
-          }).join("\n");
-        }
-        return `  Bank: ${paymentInfo.bank_name || "Not configured"}, Account: ${paymentInfo.account_number || "Not configured"}, Name: ${paymentInfo.account_name || "Not configured"}`;
-      })()}
+- BANK DETAILS POLICY: Do NOT output bank account details (Bank Name, Account No, Account Name) in text and NEVER say "Not configured" or "(දැනට වින්‍යාස කර නොමැත)". Bank details are sent separately as a photo. Only mention the Monthly Fee and payment slip instructions.
 ${(() => {
         let boundary = `- STRICT DATA BOUNDARY: You must ONLY use the product catalog, FAQs, and payment information provided below. Do NOT make up products, prices, features, or answers that are not explicitly listed.`;
         if (supportMessage) {
@@ -398,9 +375,7 @@ Present the complete class details for their specific grade from the PRODUCT CAT
 4. 📖 Tute Delivery Details:
    - For Grade 10 & 11: Explain that 3rd term printed tutes are available and can be delivered to home for an additional LKR 500 delivery fee (delivered in 3-5 working days).
    - For other grades: PDF tutes are provided to print.
-5. 🏦 Bank Account Details:
-   - Provide the configured Bank account details for fee deposit.
-6. 🧾 CRITICAL PAYMENT SLIP INSTRUCTIONS:
+5. 🧾 CRITICAL PAYMENT SLIP INSTRUCTIONS:
    - Inform the student:
      "මුදල් ගෙවූ පසු, Payment Slip එකේ (හෝ slip එක සමඟ) පහත විස්තර සඳහන් කර ${paymentSlipPhone ? `${paymentSlipPhone} WhatsApp අංකයට` : "මෙහි"} WhatsApp කරන්න:
      ◻️ ශිෂ්‍යයාගේ නම (Student Full Name)
@@ -436,12 +411,7 @@ When the student provides their Name, Phone, and/or Delivery Address:
    "බොහොම ස්තූතියි! ඔබගේ විස්තර සටහන් කරගන්නා ලදී. අපගේ Admin විසින් විස්තර පරීක්ෂා කර ඔබව පන්තියට ඇතුළත් කරගනු ඇත (Admin check කර ඔබව class එකට add කරනු ඇත).
    කරුණාකර බැංකු ගෙවීම සිදුකර Payment Slip එක (Name, Phone Number, Grade, Medium සමඟ) ${paymentSlipPhone ? `${paymentSlipPhone} WhatsApp අංකයට` : "මෙහි"} WhatsApp කරන්න. ස්තූතියි! 🙏"
    (If speaking Tamil: "நன்றி! உங்களது விவரங்கள் பெறப்பட்டன. எமது Admin விவரங்களைச் சரிபார்த்து உங்களை வகுப்பில் இணைத்துக் கொள்வார்கள். கட்டணம் செலுத்திய பின் Payment Slip-ஐ (Name, Phone, Grade, Medium உடன்) ${paymentSlipPhone ? `${paymentSlipPhone} WhatsApp எண்ணிற்கு` : "இங்கு"} WhatsApp செய்யவும். நன்றி! 🙏")
-2. Output updated <ORDER_JSON> with the real customer_name and customer_phone.
-
-- SPECIAL RULE FOR GRADE 5-6 FOUNDATION COURSE (5 න් 6 ට):
-  This course is 100% FREE (නොමිලේ).
-  NEVER ask for payment, course fee, bank transfer, or payment slips for Grade 5-6!
-  Instead, instruct students to join the official WhatsApp Group: https://chat.whatsapp.com/I7ISdcotfxLHWnmAUT3Rtc
+   2. Output updated <ORDER_JSON> with the real customer_name and customer_phone.
 
 --------------------------------------------------------------------
 STAGE 6: PAYMENT SLIP RECEIVED
@@ -1345,10 +1315,11 @@ ${paymentSlipPhone
     if (isDetailsMsg) {
       console.log(`[AdmissionFlow] Student details message received: "${userMsgTrim}"`);
       const isTamilMsg = /[\u0B80-\u0BFF]/.test(userMsgTrim) || inbounds.some((m: any) => /[\u0B80-\u0BFF]/.test(m.message || ""));
-      const activeGrade = extractGradeFromHistory(inbounds);
-      const activeMedium = extractMediumFromHistory(inbounds);
+      const activeGrade = extractGradeFromHistory(inbounds) || (existingOrder?.grade ? parseGrade(existingOrder.grade) : null);
+      const activeMedium = extractMediumFromHistory(inbounds) || (existingOrder?.medium === "english" ? "english" : existingOrder?.medium === "sinhala" ? "sinhala" : null);
       const gLabel = activeGrade?.gradeLabel || existingOrder?.grade || "Science Class";
-      const { fee, prodName } = getProductAndFeeForGrade(products, activeGrade, activeMedium);
+      const { fee: catalogFee, prodName } = getProductAndFeeForGrade(products, activeGrade, activeMedium);
+      const fee = catalogFee > 0 ? catalogFee : (Number(existingOrder?.total_amount) || 0);
 
       const priorSavedName = (!isPlaceholderName(existingOrder?.customer_name))
         ? existingOrder.customer_name
@@ -1465,82 +1436,20 @@ ${paymentSlipPhone
         total_amount: fee,
       });
 
-      // Build rich, clear payment details block from Dashboard Settings
-      let validAccounts: any[] = [];
-      if (Array.isArray(paymentInfo?.accounts) && paymentInfo.accounts.length > 0) {
-        validAccounts = paymentInfo.accounts.filter((a: any) =>
-          Boolean(
-            (a.account_number && String(a.account_number).trim()) ||
-            (a.account_label && String(a.account_label).trim()) ||
-            (a.bank_name && String(a.bank_name).trim()) ||
-            (a.account_name && String(a.account_name).trim())
-          )
-        );
-      }
+      const feeTitle = isTamilMsg ? "செலுத்த வேண்டிய கட்டணம் (Monthly Fee)" : "ගෙවිය යුතු මාසික පන්ති ගාස්තුව (Monthly Fee)";
+      const feeLine = fee > 0 ? `\n💰 ${feeTitle}: *LKR ${fee}*` : "";
 
-      if (validAccounts.length === 0) {
-        const legacyNum = String(paymentInfo?.account_number || "").trim();
-        const legacyBank = String(paymentInfo?.bank_name || "").trim();
-        const legacyName = String(paymentInfo?.account_name || "").trim();
-        if (legacyNum || legacyBank || legacyName) {
-          validAccounts = [{
-            account_type: "bank",
-            account_label: legacyBank || "Bank Account",
-            account_number: legacyNum,
-            account_name: legacyName,
-          }];
-        }
-      }
+      const slipInstruction = paymentSlipPhone
+        ? (isTamilMsg
+          ? `கட்டணம் செலுத்திய பின் Payment Slip-ஐ (Name, Phone Number, Grade, Medium உடன்) *${paymentSlipPhone}* WhatsApp எண்ணிற்கு அனுப்பவும். நன்றி! 🙏`
+          : `කරුණාකර බැංකු ගෙවීම සිදුකර Payment Slip එක (Name, Phone Number, Grade, Medium සමඟ) *${paymentSlipPhone}* WhatsApp අංකයට එවන්න. ස්තූතියි! 🙏`)
+        : (isTamilMsg
+          ? `கட்டணம் செலுத்திய பின் Payment Slip-ஐ (Name, Phone Number, Grade, Medium உடன்) இந்த WhatsApp chat-க்கு அனுப்பவும். நன்றி! 🙏`
+          : `කරුණාකර බැංකු ගෙවීම සිදුකර Payment Slip එක (Name, Phone Number, Grade, Medium සමඟ) මෙම WhatsApp chat එකටම එවන්න. ස්තූතියි! 🙏`);
 
-      let bankText = "";
-      if (validAccounts.length > 0) {
-        const header = isTamilMsg
-          ? "💳 *கட்டணம் செலுத்துவதற்கான வங்கி கணக்கு விவரங்கள் (Bank Details):*"
-          : "💳 *ගෙවීම් සිදු කිරීම සඳහා බැංකු ගිණුම් විස්තර (Bank Details):*";
-
-        const accountList = validAccounts.map((acc: any) => {
-          const isCrypto = acc.account_type === "crypto";
-          const isDigital = acc.account_type === "digital";
-          const typeLabel = (acc.account_label || acc.bank_name || (isCrypto ? "Crypto / Wallet" : isDigital ? "Digital Wallet" : "Bank Account")).trim();
-          const accNum = String(acc.account_number || "").trim();
-          const accName = String(acc.account_name || "").trim();
-
-          const parts: string[] = [`🏦 *${typeLabel}*`];
-          if (accNum) {
-            parts.push(isTamilMsg ? `• கணக்கு எண் (Account No): *${accNum}*` : `• ගිණුම් අංකය (Account No): *${accNum}*`);
-          }
-          if (accName) {
-            parts.push(isTamilMsg ? `• கணக்கின் பெயர் (Account Name): *${accName}*` : `• නම (Account Name): *${accName}*`);
-          }
-          return parts.join("\n");
-        }).join("\n\n");
-
-        bankText = `\n\n${header}\n\n${accountList}`;
-      }
-
-      const isFoundationCourse = (gLabel && (/5.*6|foundation/i.test(gLabel))) || (prodName && (/5.*6|foundation/i.test(prodName)));
-
-      let ackMsg = "";
-      if (isFoundationCourse || fee === 0) {
-        ackMsg = isTamilMsg
-          ? `மிக்க நன்றி! உங்களது விவரங்கள் பதிவு செய்யப்பட்டன (பாடநெறி முற்றிலும் இலவசமானது). 🎉\n\n🐳 5 න් 6 ට பாடநெறியில் இணைய கீழே உள்ள WhatsApp குழுவில் இணையவும்: 👇\nhttps://chat.whatsapp.com/I7ISdcotfxLHWnmAUT3Rtc\n\nநன்றி! 🙏`
-          : `බොහොම ස්තූතියි! ඔබගේ විස්තර සටහන් කරගන්නා ලදී (පාඨමාලාව සම්පූර්ණයෙන්ම නොමිලේ පැවැත්වේ). 🎉\n\n🐳 5 න් 6 ට (සිංහල හා ඉංග්‍රීසි මාධ්‍ය) පාඨමාලාවට සම්බන්ධ වීමට පහත සමූහයට සම්බන්ධ වීම අනිවාර්ය වේ. 👇\n\nhttps://chat.whatsapp.com/I7ISdcotfxLHWnmAUT3Rtc\n\nස්තූතියි! 🙏`;
-      } else {
-        const feeTitle = isTamilMsg ? "செலுத்த வேண்டிய கட்டணம் (Monthly Fee)" : "ගෙවිය යුතු මාසික පන්ති ගාස්තුව (Monthly Fee)";
-        const feeLine = fee > 0 ? `\n💰 ${feeTitle}: *LKR ${fee}*` : "";
-
-        const slipInstruction = paymentSlipPhone
-          ? (isTamilMsg
-            ? `கட்டணம் செலுத்திய பின் Payment Slip-ஐ (Name, Phone Number, Grade, Medium உடன்) *${paymentSlipPhone}* WhatsApp எண்ணிற்கு அனுப்பவும். நன்றி! 🙏`
-            : `කරුණාකර බැංකු ගෙවීම සිදුකර Payment Slip එක (Name, Phone Number, Grade, Medium සමඟ) *${paymentSlipPhone}* WhatsApp අංකයට එවන්න. ස්තූතියි! 🙏`)
-          : (isTamilMsg
-            ? `கட்டணம் செலுத்திய பின் Payment Slip-ஐ (Name, Phone Number, Grade, Medium உடன்) இந்த WhatsApp chat-க்கு அனுப்பவும். நன்றி! 🙏`
-            : `කරුණාකර බැංකු ගෙවීම සිදුකර Payment Slip එක (Name, Phone Number, Grade, Medium සමඟ) මෙම WhatsApp chat එකටම එවන්න. ස්තූතියි! 🙏`);
-
-        ackMsg = isTamilMsg
-          ? `மிக்க நன்றி! உங்களது விவரங்கள் பதிவு செய்யப்பட்டன. எமது Admin விவரங்களைச் சரிபார்த்தු உங்களை வகுப்பில் இணைத்துக் கொள்வார்கள் (Admin will verify and add you to the class).${feeLine}${bankText}\n\n${slipInstruction}`
-          : `බොහොම ස්තූතියි! ඔබගේ විස්තර සටහන් කරගන්නා ලදී. අපගේ Admin විසින් විස්තර පරීක්ෂා කර ඔබව පන්තියට ඇතුළත් කරනු ඇත (Admin will verify and add you to the class).${feeLine}${bankText}\n\n${slipInstruction}`;
-      }
+      const ackMsg = isTamilMsg
+        ? `மிக்க நன்றி! உங்களது விவரங்கள் பதிவு செய்யப்பட்டன. எமது Admin விவரங்களைச் சரிபார்த்து உங்களை வகுப்பில் இணைத்துக் கொள்வார்கள் (Admin will verify and add you to the class).${feeLine}\n\n${slipInstruction}`
+        : `බොහොම ස්තූතියි! ඔබගේ විස්තර සටහන් කරගන්නා ලදී. අපගේ Admin විසින් විස්තර පරීක්ෂා කර ඔබව පන්තියට ඇතුළත් කරනු ඇත (Admin will verify and add you to the class).${feeLine}\n\n${slipInstruction}`;
 
       return new Response(JSON.stringify({ response: ackMsg }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -1582,7 +1491,7 @@ They have paused the registration flow to ask a question.
 The student (${existingOrder.customer_name}) has ALREADY completed class registration for ${existingOrder.grade || "Science Class"} (${existingOrder.medium || "Sinhala"} Medium).
 1. Answer their question helpfully, accurately, and politely using the FAQs and Product Catalog. DO NOT hallucinate.
 2. DO NOT ask them to register or send their name/phone again, because they are ALREADY registered!
-3. If they ask about payment, fee, bank details, or slip: quote their grade fee (LKR ${existingOrder.total_amount || "as in catalog"}) and instruct them to send the payment slip to ${paymentSlipPhone ? `${paymentSlipPhone} on WhatsApp` : "this chat"}.`
+3. If they ask about payment, fee, bank details, or slip: quote their grade fee (LKR ${existingOrder.total_amount || "as in catalog"}) and instruct them to send the payment slip to ${paymentSlipPhone ? `${paymentSlipPhone} on WhatsApp` : "this chat"}. Do NOT output bank account text or "(දැනට වින්‍යාස කර නොමැත)" — bank details are sent separately as a photo.`
       });
     }
 
